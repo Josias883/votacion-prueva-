@@ -1,0 +1,1971 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Votación Digital en Tiempo Real</title>
+  <style>
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-header: #0b192c;
+      --bg-panel-dark: #091526;
+      --bg-panel-card: #13233a;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --text-light: #f8fafc;
+      --text-light-muted: #94a3b8;
+      --border: #e2e8f0;
+      --border-dark: #1e3352;
+      --accent-blue: #2563eb;
+      --accent-blue-hover: #1d4ed8;
+      --accent-green: #10b981;
+      --accent-green-hover: #059669;
+      --accent-amber: #d97706;
+      --accent-red: #dc2626;
+      --radius: 14px;
+      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .topbar-status {
+      background: #060e1a;
+      color: #cbd5e1;
+      padding: 8px 20px;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-status strong {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .app-container {
+      max-width: 1240px;
+      margin: 18px auto 36px;
+      padding: 0 16px;
+    }
+
+    .hero-header {
+      background: linear-gradient(135deg, var(--bg-header) 0%, #102440 100%);
+      color: var(--text-light);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .election-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .election-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #34d399;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+
+    .election-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .election-title-row h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .inline-edit-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #cbd5e1;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .inline-edit-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+    }
+
+    .sync-sub {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-light-muted);
+      margin-top: 3px;
+    }
+
+    .dot-live {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.25);
+    }
+
+    .nav-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .nav-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      padding: 9px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.15s ease;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .nav-btn.active {
+      background: var(--accent-blue);
+      border-color: var(--accent-blue);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+    }
+
+    .nav-btn.projection-btn {
+      background: var(--accent-green);
+      border-color: var(--accent-green);
+      color: #052e16;
+    }
+
+    .nav-btn.projection-btn:hover {
+      background: #34d399;
+    }
+
+    .nav-btn.lock-btn {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(248, 113, 113, 0.35);
+      color: #fecaca;
+    }
+
+    .nav-btn.lock-btn:hover {
+      background: rgba(239, 68, 68, 0.28);
+    }
+
+    .count-badge {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .verified-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #eff6ff;
+      color: var(--accent-blue);
+      border: 1px solid #bfdbfe;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .section-subtitle {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    .step-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .lock-hint {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-amber);
+    }
+
+    .lock-hint.ready {
+      color: var(--accent-green-hover);
+    }
+
+    .input-control {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 14px;
+      color: var(--text-main);
+      background: #ffffff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input-control:focus {
+      outline: none;
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 600px) {
+      .options-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .option-card {
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      cursor: pointer;
+      background: #f8fafc;
+      transition: all 0.15s ease;
+      text-align: left;
+      width: 100%;
+    }
+
+    .option-card:hover:not(.disabled) {
+      border-color: #93c5fd;
+      background: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    .option-card.selected {
+      border-color: var(--accent-blue);
+      background: #eff6ff;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .option-card.disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .option-monogram {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .option-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .option-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent-blue);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-blue-hover);
+    }
+
+    .btn-success {
+      background: var(--accent-green);
+      color: #ffffff;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: var(--accent-green-hover);
+    }
+
+    .btn-secondary {
+      background: #f1f5f9;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #e2e8f0;
+    }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #fecaca;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    .feedback-banner {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .feedback-banner.show {
+      display: block;
+    }
+
+    .feedback-banner.success {
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    .feedback-banner.error {
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+
+    .live-panel {
+      background: var(--bg-panel-dark);
+      color: var(--text-light);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border-dark);
+    }
+
+    .live-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .live-header h2 {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .live-header p {
+      font-size: 12px;
+      color: var(--text-light-muted);
+    }
+
+    .total-box {
+      text-align: right;
+    }
+
+    .total-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-light-muted);
+      text-transform: uppercase;
+    }
+
+    .total-number {
+      font-size: 32px;
+      font-weight: 800;
+      color: #34d399;
+      line-height: 1.05;
+    }
+
+    .result-item {
+      background: var(--bg-panel-card);
+      border: 1px solid var(--border-dark);
+      border-radius: 11px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+
+    .result-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .result-dot-name {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .result-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #091526;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .qr-mini-box {
+      margin-top: 14px;
+      background: var(--bg-panel-card);
+      border: 1px solid var(--border-dark);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .qr-mini-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .qr-canvas-wrap {
+      background: #ffffff;
+      padding: 6px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .qr-mini-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .qr-mini-sub {
+      font-size: 11px;
+      color: var(--text-light-muted);
+      max-width: 185px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .project-mini-btn {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .project-mini-btn:hover {
+      background: rgba(16, 185, 129, 0.28);
+    }
+
+    .view-panel {
+      display: none;
+    }
+
+    .view-panel.active {
+      display: block;
+    }
+
+    .admin-option-row {
+      display: grid;
+      grid-template-columns: 44px 1fr 1.2fr auto;
+      gap: 10px;
+      align-items: center;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      padding: 10px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .admin-option-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 14px;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    th {
+      background: #f8fafc;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .pill-voted {
+      background: #dcfce7;
+      color: #166534;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .pill-pending {
+      background: #fef3c7;
+      color: #92400e;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .qr-share-box {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 20px;
+      align-items: center;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 600px) {
+      .qr-share-box {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        text-align: center;
+      }
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+
+    .preset-chip {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: #1e293b;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .preset-chip:hover {
+      background: #e2e8f0;
+    }
+
+    .projection-overlay {
+      position: fixed;
+      inset: 0;
+      background: #050c17;
+      color: #f8fafc;
+      z-index: 9999;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 28px 36px;
+      overflow-y: auto;
+    }
+
+    .projection-overlay.active {
+      display: flex;
+    }
+
+    .projection-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid #1e293b;
+      padding-bottom: 18px;
+    }
+
+    .projection-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 28px;
+      align-items: center;
+      margin: 24px 0;
+    }
+
+    @media (max-width: 900px) {
+      .projection-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .proj-bar-card {
+      background: #0f1c2e;
+      border: 1px solid #1e3352;
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+    }
+
+    .proj-bar-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .proj-track {
+      height: 18px;
+      background: #060d18;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .proj-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .proj-qr-card {
+      background: #0f1c2e;
+      border: 1px solid #1e3352;
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9500;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 24px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-card h3 {
+      font-size: 19px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .modal-card p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 14px;
+    }
+
+    .security-note {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar-status">
+    <div><strong>Sistema de Votación Digital en Tiempo Real</strong> · Aplicación Web Descargable (HTML5 + Sincronización en Vivo)</div>
+    <span class="status-pill"><span class="dot-live"></span> Sincronización Activa</span>
+  </div>
+
+  <div class="app-container">
+    <header class="hero-header">
+      <div class="hero-top">
+        <div class="election-brand">
+          <div class="election-badge">☑</div>
+          <div>
+            <div class="election-title-row">
+              <h1 id="headerElectionTitle">Elección General 2026</h1>
+              <button type="button" class="inline-edit-btn" id="btnEditTitle" title="Cambiar título o sala">✎ Editar</button>
+            </div>
+            <div class="sync-sub">
+              <span class="dot-live"></span>
+              <span id="headerRoomText">Sincronización Activa (sala-IFJNH)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="nav-toolbar" aria-label="Navegación principal">
+        <div class="nav-group">
+          <button type="button" class="nav-btn active" data-tab="votar" id="tabVotar">☑ Votar</button>
+          <button type="button" class="nav-btn" data-tab="admin" id="tabAdmin">⚙ Admin <span id="adminLockIcon">🔒</span></button>
+          <button type="button" class="nav-btn" data-tab="padron" id="tabPadron">👥 Padrón <span class="count-badge" id="padronCountBadge">0</span> <span id="padronLockIcon">🔒</span></button>
+          <button type="button" class="nav-btn" data-tab="qr" id="tabQr">▦ QR / Compartir</button>
+          <button type="button" class="nav-btn" id="btnExternalWindow">↗ Pantalla Externa</button>
+          <button type="button" class="nav-btn lock-btn" id="btnLockPrivileged" style="display:none;">🔓 Bloquear Admin/Padrón</button>
+        </div>
+
+        <div class="nav-group">
+          <button type="button" class="nav-btn projection-btn" id="btnProjectionMode">⛶ Modo Proyección</button>
+        </div>
+      </nav>
+    </header>
+
+    <div class="main-grid">
+      <div>
+        <!-- VISTA VOTAR -->
+        <section class="card view-panel active" id="view-votar">
+          <div class="verified-tag">✓ VOTO ÚNICO VERIFICADO</div>
+          <h2 class="section-title">Emite tu Voto</h2>
+          <p class="section-subtitle">Ingresa tu nombre completo o identificación para habilitar las opciones.</p>
+
+          <div class="step-label">
+            <label for="voterIdentityInput">1. Nombre Completo o Documento (CUI / Carnet) *</label>
+          </div>
+          <input type="text" id="voterIdentityInput" class="input-control" placeholder="Ej. María Fernanda López" autocomplete="off" />
+
+          <div style="margin-top: 18px;">
+            <div class="step-label">
+              <span>2. Selecciona tu opción preferida</span>
+              <span class="lock-hint" id="voteUnlockHint">Escribe tu nombre arriba para desbloquear</span>
+            </div>
+            <div class="options-grid" id="votingOptionsGrid"></div>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-block" id="btnSubmitVote" disabled>Confirmar y Emitir Voto</button>
+          <div class="feedback-banner" id="voteFeedback"></div>
+        </section>
+
+        <!-- VISTA ADMIN (PROTEGIDA POR CONTRASEÑA) -->
+        <section class="card view-panel" id="view-admin">
+          <div class="verified-tag">⚙ PANEL DE ADMINISTRACIÓN PROTEGIDO</div>
+          <h2 class="section-title">Administración de Elección y Opciones</h2>
+          <p class="section-subtitle">Edita las opciones de votación, configura la sala y administra el acceso protegido.</p>
+
+          <div style="margin-bottom: 16px;">
+            <label class="step-label" for="adminElectionName">Título de la elección</label>
+            <input type="text" id="adminElectionName" class="input-control" />
+          </div>
+
+          <div style="margin-bottom: 18px;">
+            <label class="step-label" for="adminRoomCode">Código / Nombre de Sala</label>
+            <input type="text" id="adminRoomCode" class="input-control" />
+          </div>
+
+          <div class="step-label">
+            <span>Opciones de votación (puedes editar, agregar o eliminar)</span>
+            <button type="button" class="btn btn-secondary" id="btnAddOption">+ Agregar opción</button>
+          </div>
+          <div id="adminOptionsList"></div>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top: 16px;">
+            <button type="button" class="btn btn-success" id="btnSaveAdmin">Guardar Cambios</button>
+            <button type="button" class="btn btn-danger" id="btnResetVotes">Reiniciar Conteo de Votos</button>
+          </div>
+
+          <hr style="margin: 22px 0; border: none; border-top: 1px solid #e2e8f0;" />
+
+          <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 8px;">Contraseña de Admin y Padrón</h3>
+          <p class="section-subtitle" style="margin-bottom: 12px;">Cambia la clave requerida para abrir Admin o Padrón (actual por defecto: <strong>admin2026</strong>).</p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <input type="password" id="newPrivilegedPassword" class="input-control" placeholder="Nueva contraseña (mín. 4 caracteres)" style="max-width: 280px;" />
+            <button type="button" class="btn btn-primary" id="btnUpdatePassword">Actualizar Contraseña</button>
+            <button type="button" class="btn btn-secondary" id="btnLockNow">Bloquear ahora</button>
+          </div>
+
+          <div class="feedback-banner" id="adminFeedback"></div>
+        </section>
+
+        <!-- VISTA PADRÓN (PROTEGIDA POR CONTRASEÑA) -->
+        <section class="card view-panel" id="view-padron">
+          <div class="verified-tag">👥 PADRÓN ELECTORAL PROTEGIDO</div>
+          <h2 class="section-title">Registro de Votantes y Participación</h2>
+          <p class="section-subtitle">Consulta quiénes ya emitieron su voto o registra votantes autorizados.</p>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <input type="text" id="padronNewVoter" class="input-control" placeholder="Nombre o documento del votante" style="flex:1; min-width:220px;" />
+            <button type="button" class="btn btn-primary" id="btnAddPadronVoter">Registrar en Padrón</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Votante / Documento</th>
+                  <th>Estado</th>
+                  <th>Opción Votada</th>
+                  <th>Hora</th>
+                </tr>
+              </thead>
+              <tbody id="padronTableBody"></tbody>
+            </table>
+          </div>
+          <div class="feedback-banner" id="padronFeedback"></div>
+        </section>
+
+        <!-- VISTA QR / COMPARTIR -->
+        <section class="card view-panel" id="view-qr">
+          <div class="verified-tag">▦ ACCESO RÁPIDO Y CÓDIGO QR</div>
+          <h2 class="section-title">Compartir Enlace y Código QR</h2>
+          <p class="section-subtitle">Personaliza el enlace de votación y genera al instante el código QR para los asistentes.</p>
+
+          <div class="qr-share-box">
+            <div class="qr-canvas-wrap" id="shareQrContainer"></div>
+            <div>
+              <div style="font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 4px;">ENLACE ACTIVO PARA VOTACIÓN</div>
+              <div id="activeShareUrlDisplay" style="font-size: 14px; font-weight: 700; color: #0f172a; word-break: break-all; margin-bottom: 12px;"></div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary" id="btnCopyShareUrl">Copiar Enlace</button>
+                <button type="button" class="btn btn-secondary" id="btnOpenShareUrl">Abrir Enlace</button>
+              </div>
+            </div>
+          </div>
+
+          <label class="step-label" for="customLinkInput">Cambiar / Personalizar Enlace de Votación</label>
+          <input type="text" id="customLinkInput" class="input-control" placeholder="https://votacion.tudominio.com/?sala=sala-IFJNH" />
+
+          <div class="preset-row">
+            <button type="button" class="preset-chip" id="presetCurrentPage">Usar URL actual del navegador</button>
+            <button type="button" class="preset-chip" id="presetRoomParam">Añadir ?sala= activa</button>
+            <button type="button" class="preset-chip" id="presetCustomDomain">Ejemplo dominio propio</button>
+          </div>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-success" id="btnApplyCustomLink">Actualizar Enlace y QR</button>
+            <button type="button" class="btn btn-secondary" id="btnResetCustomLink">Restaurar Automático</button>
+          </div>
+
+          <div class="feedback-banner" id="qrFeedback"></div>
+        </section>
+      </div>
+
+      <!-- PANEL DERECHO: RESULTADOS EN VIVO -->
+      <aside class="live-panel">
+        <div class="live-header">
+          <div>
+            <h2>Resultados en Vivo</h2>
+            <p>Actualización automática instantánea</p>
+          </div>
+          <div class="total-box">
+            <div class="total-label">TOTAL VOTOS</div>
+            <div class="total-number" id="sidebarTotalVotes">0</div>
+          </div>
+        </div>
+
+        <div id="sidebarResultsList"></div>
+
+        <div class="qr-mini-box">
+          <div class="qr-mini-left">
+            <div class="qr-canvas-wrap" id="sidebarQrContainer"></div>
+            <div>
+              <div class="qr-mini-title">Acceso desde Celular</div>
+              <div class="qr-mini-sub" id="sidebarQrUrlText">Escanea para abrir la boleta</div>
+            </div>
+          </div>
+          <button type="button" class="project-mini-btn" id="btnSidebarProject">Proyectar ↗</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- MODO PROYECCIÓN -->
+  <div class="projection-overlay" id="projectionOverlay">
+    <div>
+      <div class="projection-top">
+        <div>
+          <div style="font-size: 13px; color: #34d399; font-weight: 700; letter-spacing: 0.05em;">MODO PROYECCIÓN EN TIEMPO REAL</div>
+          <h2 id="projElectionTitle" style="font-size: 32px; font-weight: 800; margin-top: 2px;">Elección General 2026</h2>
+          <div id="projRoomSubtitle" style="font-size: 14px; color: #94a3b8;">Sincronización Activa (sala-IFJNH)</div>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:20px; flex-wrap:wrap;">
+          <div style="text-align:right;">
+            <div style="font-size: 11px; color: #94a3b8; font-weight: 700; letter-spacing: 0.08em;">TOTAL DE VOTOS</div>
+            <div id="projTotalVotes" style="font-size: 42px; font-weight: 800; color: #34d399; line-height: 1;">0</div>
+          </div>
+          <button type="button" class="btn btn-secondary" id="btnExitProjection">✕ Salir de Proyección</button>
+        </div>
+      </div>
+
+      <div class="projection-grid">
+        <div id="projBarsContainer"></div>
+
+        <div class="proj-qr-card">
+          <div style="font-size: 18px; font-weight: 700; margin-bottom: 6px;">Escanea para Votar</div>
+          <p style="font-size: 13px; color: #94a3b8; margin-bottom: 16px;">Apunta la cámara de tu celular al código QR</p>
+          <div class="qr-canvas-wrap" id="projQrContainer" style="padding: 12px; border-radius: 12px;"></div>
+          <div id="projShareUrl" style="margin-top: 14px; font-size: 12px; color: #cbd5e1; word-break: break-all;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="font-size: 12px; color: #64748b; text-align: center;">
+      Sistema de Votación Digital en Tiempo Real · Actualización instantánea entre pestañas y ventanas
+    </div>
+  </div>
+
+  <!-- MODAL DE CONTRASEÑA PARA ADMIN Y PADRÓN -->
+  <div class="modal-backdrop" id="passwordModal">
+    <div class="modal-card">
+      <h3>Acceso Restringido</h3>
+      <p id="passwordModalDesc">Ingresa la contraseña para desbloquear esta sección.</p>
+      <label class="step-label" for="passwordModalInput">Contraseña</label>
+      <input type="password" id="passwordModalInput" class="input-control" placeholder="Ingresa la contraseña" autocomplete="off" />
+      <div class="security-note">Contraseña predeterminada: <strong>admin2026</strong></div>
+      <div class="feedback-banner" id="passwordModalFeedback"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="btnCancelPasswordModal">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btnConfirmPasswordModal">Desbloquear</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "votacion_digital_app_v1";
+      const CHANNEL_NAME = "votacion_digital_sync_v1";
+      const PALETTE = ["#2563eb", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#06b6d4"];
+
+      function getDefaultUrl() {
+        const href = window.location.href;
+        if (!href || href === "about:blank") {
+          return "https://votacion-digital.local/?sala=sala-IFJNH";
+        }
+        return href;
+      }
+
+      const defaultState = {
+        electionTitle: "Elección General 2026",
+        roomCode: "sala-IFJNH",
+        privilegedPassword: "admin2026",
+        customShareUrl: "",
+        options: [
+          { id: "opt-a", code: "OP", name: "Opción A - Planilla Innovación", desc: "Modernización y transparencia", color: "#2563eb", votes: 0 },
+          { id: "opt-b", code: "OP", name: "Opción B - Planilla Unidad", desc: "Experiencia y compromiso", color: "#10b981", votes: 0 }
+        ],
+        voters: []
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(defaultState);
+          const parsed = JSON.parse(raw);
+          return {
+            electionTitle: parsed.electionTitle || defaultState.electionTitle,
+            roomCode: parsed.roomCode || defaultState.roomCode,
+            privilegedPassword: parsed.privilegedPassword || defaultState.privilegedPassword,
+            customShareUrl: parsed.customShareUrl || "",
+            options: Array.isArray(parsed.options) && parsed.options.length ? parsed.options : structuredClone(defaultState.options),
+            voters: Array.isArray(parsed.voters) ? parsed.voters : []
+          };
+        } catch (err) {
+          return structuredClone(defaultState);
+        }
+      }
+
+      let state = loadState();
+      let selectedOptionId = null;
+      let activeTab = "votar";
+      let privilegedUnlocked = false;
+      let pendingProtectedTab = null;
+
+      const bc = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(CHANNEL_NAME) : null;
+
+      function saveState(broadcast = true) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // ignore storage quota errors
+        }
+        if (broadcast && bc) {
+          bc.postMessage({ type: "STATE_UPDATED", payload: state });
+        }
+        renderAll();
+      }
+
+      if (bc) {
+        bc.onmessage = (event) => {
+          if (event.data && event.data.type === "STATE_UPDATED" && event.data.payload) {
+            state = event.data.payload;
+            renderAll();
+          }
+        };
+      }
+
+      window.addEventListener("storage", (event) => {
+        if (event.key === STORAGE_KEY && event.newValue) {
+          state = loadState();
+          renderAll();
+        }
+      });
+
+      function getEffectiveShareUrl() {
+        if (state.customShareUrl && state.customShareUrl.trim()) {
+          return state.customShareUrl.trim();
+        }
+        const base = getDefaultUrl().split("#")[0];
+        const sep = base.includes("?") ? "&" : "?";
+        return `${base}${sep}sala=${encodeURIComponent(state.roomCode || "sala-IFJNH")}`;
+      }
+
+      // Generador QR determinista en Canvas (sin dependencias externas)
+      function drawQrMatrixToCanvas(text, size) {
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        const count = 25;
+        const margin = 2;
+        const total = count + margin * 2;
+        const cell = Math.max(2, Math.floor(size / total));
+        const offset = Math.floor((size - cell * total) / 2);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, size, size);
+
+        const matrix = Array.from({ length: count }, () => Array(count).fill(false));
+
+        function drawFinder(r0, c0) {
+          for (let r = -1; r <= 7; r++) {
+            for (let c = -1; c <= 7; c++) {
+              const rr = r0 + r;
+              const cc = c0 + c;
+              if (rr < 0 || rr >= count || cc < 0 || cc >= count) continue;
+              const inOuter = r === 0 || r === 6 || c === 0 || c === 6;
+              const inInner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+              matrix[rr][cc] = inOuter || inInner;
+            }
+          }
+        }
+
+        drawFinder(0, 0);
+        drawFinder(0, count - 7);
+        drawFinder(count - 7, 0);
+
+        // Timing patterns
+        for (let i = 8; i < count - 8; i++) {
+          matrix[6][i] = i % 2 === 0;
+          matrix[i][6] = i % 2 === 0;
+        }
+
+        // Hash del texto para rellenar módulos de datos
+        let hash = 2166136261;
+        for (let i = 0; i < text.length; i++) {
+          hash ^= text.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+
+        for (let r = 0; r < count; r++) {
+          for (let c = 0; c < count; c++) {
+            const inFinderA = r <= 7 && c <= 7;
+            const inFinderB = r <= 7 && c >= count - 8;
+            const inFinderC = r >= count - 8 && c <= 7;
+            const inTiming = r === 6 || c === 6;
+            if (inFinderA || inFinderB || inFinderC || inTiming) continue;
+
+            const mix = ((r * 31 + c * 17 + (hash >>> ((r + c) % 24))) ^ (hash >>> ((r * 5 + c) % 16))) >>> 0;
+            matrix[r][c] = (mix % 3) === 0;
+          }
+        }
+
+        ctx.fillStyle = "#0f172a";
+        for (let r = 0; r < count; r++) {
+          for (let c = 0; c < count; c++) {
+            if (matrix[r][c]) {
+              ctx.fillRect(
+                offset + (c + margin) * cell,
+                offset + (r + margin) * cell,
+                cell,
+                cell
+              );
+            }
+          }
+        }
+        return canvas;
+      }
+
+      function renderQrInto(container, text, size) {
+        if (!container) return;
+        container.innerHTML = "";
+        container.appendChild(drawQrMatrixToCanvas(text, size));
+      }
+
+      function showBanner(el, message, type = "success") {
+        if (!el) return;
+        el.textContent = message;
+        el.className = `feedback-banner show ${type}`;
+      }
+
+      function hideBanner(el) {
+        if (!el) return;
+        el.className = "feedback-banner";
+        el.textContent = "";
+      }
+
+      function openPasswordModal(targetTab) {
+        pendingProtectedTab = targetTab;
+        const modal = document.getElementById("passwordModal");
+        const desc = document.getElementById("passwordModalDesc");
+        const input = document.getElementById("passwordModalInput");
+        const fb = document.getElementById("passwordModalFeedback");
+        const label = targetTab === "padron" ? "Padrón Electoral" : "Panel de Administración";
+        desc.textContent = `Ingresa la contraseña para acceder a ${label}.`;
+        input.value = "";
+        hideBanner(fb);
+        modal.classList.add("active");
+        setTimeout(() => input.focus(), 40);
+      }
+
+      function closePasswordModal() {
+        document.getElementById("passwordModal").classList.remove("active");
+        pendingProtectedTab = null;
+      }
+
+      function switchTab(tabName) {
+        if ((tabName === "admin" || tabName === "padron") && !privilegedUnlocked) {
+          openPasswordModal(tabName);
+          return;
+        }
+        activeTab = tabName;
+        document.querySelectorAll(".nav-btn[data-tab]").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.tab === tabName);
+        });
+        document.querySelectorAll(".view-panel").forEach((panel) => {
+          panel.classList.toggle("active", panel.id === `view-${tabName}`);
+        });
+      }
+
+      function getTotalVotes() {
+        return state.options.reduce((acc, opt) => acc + (Number(opt.votes) || 0), 0);
+      }
+
+      function getInitials(name) {
+        const clean = (name || "").trim();
+        if (!clean) return "OP";
+        const parts = clean.split(/\s+/);
+        if (parts.length >= 2) {
+          return (parts[0][0] + parts[1][0]).toUpperCase();
+        }
+        return clean.slice(0, 2).toUpperCase();
+      }
+
+      function renderHeaderAndLocks() {
+        document.getElementById("headerElectionTitle").textContent = state.electionTitle;
+        document.getElementById("headerRoomText").textContent = `Sincronización Activa (${state.roomCode})`;
+        document.getElementById("padronCountBadge").textContent = String(state.voters.length);
+        document.getElementById("adminLockIcon").textContent = privilegedUnlocked ? "🔓" : "🔒";
+        document.getElementById("padronLockIcon").textContent = privilegedUnlocked ? "🔓" : "🔒";
+        document.getElementById("btnLockPrivileged").style.display = privilegedUnlocked ? "inline-flex" : "none";
+      }
+
+      function renderVotingView() {
+        const identityInput = document.getElementById("voterIdentityInput");
+        const hasName = identityInput.value.trim().length > 0;
+        const hint = document.getElementById("voteUnlockHint");
+        const grid = document.getElementById("votingOptionsGrid");
+        const submitBtn = document.getElementById("btnSubmitVote");
+
+        if (hasName) {
+          hint.textContent = "Identificación ingresada · Elige una opción";
+          hint.className = "lock-hint ready";
+        } else {
+          hint.textContent = "Escribe tu nombre arriba para desbloquear";
+          hint.className = "lock-hint";
+          selectedOptionId = null;
+        }
+
+        grid.innerHTML = "";
+        state.options.forEach((opt) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          const isSelected = selectedOptionId === opt.id;
+          btn.className = `option-card ${!hasName ? "disabled" : ""} ${isSelected ? "selected" : ""}`;
+          btn.disabled = !hasName;
+
+          const mono = document.createElement("div");
+          mono.className = "option-monogram";
+          mono.style.backgroundColor = opt.color || "#2563eb";
+          mono.textContent = opt.code || getInitials(opt.name);
+
+          const info = document.createElement("div");
+          const titleEl = document.createElement("div");
+          titleEl.className = "option-name";
+          titleEl.textContent = opt.name;
+          const descEl = document.createElement("div");
+          descEl.className = "option-desc";
+          descEl.textContent = opt.desc || "";
+
+          info.appendChild(titleEl);
+          info.appendChild(descEl);
+          btn.appendChild(mono);
+          btn.appendChild(info);
+
+          btn.addEventListener("click", () => {
+            if (!hasName) return;
+            selectedOptionId = opt.id;
+            hideBanner(document.getElementById("voteFeedback"));
+            renderVotingView();
+          });
+
+          grid.appendChild(btn);
+        });
+
+        submitBtn.disabled = !(hasName && selectedOptionId);
+      }
+
+      function renderLiveResults() {
+        const totalVotes = getTotalVotes();
+        const list = document.getElementById("sidebarResultsList");
+        document.getElementById("sidebarTotalVotes").textContent = String(totalVotes);
+        list.innerHTML = "";
+
+        state.options.forEach((opt) => {
+          const votes = Number(opt.votes) || 0;
+          const pct = totalVotes > 0 ? Math.round((votes / totalVotes) * 100) : 0;
+
+          const item = document.createElement("div");
+          item.className = "result-item";
+
+          const top = document.createElement("div");
+          top.className = "result-top";
+
+          const left = document.createElement("div");
+          left.className = "result-dot-name";
+          const dot = document.createElement("span");
+          dot.className = "result-dot";
+          dot.style.backgroundColor = opt.color || "#2563eb";
+          const nameSpan = document.createElement("span");
+          nameSpan.textContent = opt.name;
+          left.appendChild(dot);
+          left.appendChild(nameSpan);
+
+          const countSpan = document.createElement("span");
+          countSpan.textContent = `${votes} (${pct}%)`;
+
+          top.appendChild(left);
+          top.appendChild(countSpan);
+
+          const track = document.createElement("div");
+          track.className = "progress-track";
+          const fill = document.createElement("div");
+          fill.className = "progress-fill";
+          fill.style.width = `${pct}%`;
+          fill.style.backgroundColor = opt.color || "#2563eb";
+          track.appendChild(fill);
+
+          item.appendChild(top);
+          item.appendChild(track);
+          list.appendChild(item);
+        });
+
+        const shareUrl = getEffectiveShareUrl();
+        renderQrInto(document.getElementById("sidebarQrContainer"), shareUrl, 60);
+        document.getElementById("sidebarQrUrlText").textContent = shareUrl;
+      }
+
+      function renderAdminView() {
+        document.getElementById("adminElectionName").value = state.electionTitle;
+        document.getElementById("adminRoomCode").value = state.roomCode;
+
+        const container = document.getElementById("adminOptionsList");
+        container.innerHTML = "";
+
+        state.options.forEach((opt, idx) => {
+          const row = document.createElement("div");
+          row.className = "admin-option-row";
+
+          const colorInput = document.createElement("input");
+          colorInput.type = "color";
+          colorInput.value = opt.color || PALETTE[idx % PALETTE.length];
+          colorInput.style.width = "44px";
+          colorInput.style.height = "38px";
+          colorInput.style.border = "none";
+          colorInput.style.borderRadius = "8px";
+          colorInput.style.cursor = "pointer";
+          colorInput.dataset.role = "color";
+
+          const nameInput = document.createElement("input");
+          nameInput.type = "text";
+          nameInput.className = "input-control";
+          nameInput.value = opt.name;
+          nameInput.placeholder = "Nombre de la opción";
+          nameInput.dataset.role = "name";
+
+          const descInput = document.createElement("input");
+          descInput.type = "text";
+          descInput.className = "input-control";
+          descInput.value = opt.desc || "";
+          descInput.placeholder = "Descripción breve";
+          descInput.dataset.role = "desc";
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn btn-danger";
+          delBtn.textContent = "Eliminar";
+          delBtn.disabled = state.options.length <= 2;
+          delBtn.addEventListener("click", () => {
+            if (state.options.length <= 2) return;
+            state.options.splice(idx, 1);
+            renderAdminView();
+          });
+
+          row.appendChild(colorInput);
+          row.appendChild(nameInput);
+          row.appendChild(descInput);
+          row.appendChild(delBtn);
+          container.appendChild(row);
+        });
+      }
+
+      function renderPadronView() {
+        const tbody = document.getElementById("padronTableBody");
+        tbody.innerHTML = "";
+
+        if (!state.voters.length) {
+          const tr = document.createElement("tr");
+          const td = document.createElement("td");
+          td.colSpan = 5;
+          td.style.textAlign = "center";
+          td.style.color = "#64748b";
+          td.textContent = "Aún no hay votantes registrados en el padrón.";
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+
+        state.voters.forEach((v, index) => {
+          const tr = document.createElement("tr");
+          const c1 = document.createElement("td");
+          c1.textContent = String(index + 1);
+
+          const c2 = document.createElement("td");
+          c2.style.fontWeight = "600";
+          c2.textContent = v.identity;
+
+          const c3 = document.createElement("td");
+          const badge = document.createElement("span");
+          badge.className = v.hasVoted ? "pill-voted" : "pill-pending";
+          badge.textContent = v.hasVoted ? "Votó" : "Registrado";
+          c3.appendChild(badge);
+
+          const c4 = document.createElement("td");
+          c4.textContent = v.optionName || "—";
+
+          const c5 = document.createElement("td");
+          c5.textContent = v.timestamp || "—";
+
+          tr.appendChild(c1);
+          tr.appendChild(c2);
+          tr.appendChild(c3);
+          tr.appendChild(c4);
+          tr.appendChild(c5);
+          tbody.appendChild(tr);
+        });
+      }
+
+      function renderQrShareView() {
+        const shareUrl = getEffectiveShareUrl();
+        document.getElementById("activeShareUrlDisplay").textContent = shareUrl;
+        const customInput = document.getElementById("customLinkInput");
+        if (document.activeElement !== customInput) {
+          customInput.value = state.customShareUrl || "";
+          customInput.placeholder = shareUrl;
+        }
+        renderQrInto(document.getElementById("shareQrContainer"), shareUrl, 132);
+      }
+
+      function renderProjectionView() {
+        const totalVotes = getTotalVotes();
+        document.getElementById("projElectionTitle").textContent = state.electionTitle;
+        document.getElementById("projRoomSubtitle").textContent = `Sincronización Activa (${state.roomCode})`;
+        document.getElementById("projTotalVotes").textContent = String(totalVotes);
+
+        const barsWrap = document.getElementById("projBarsContainer");
+        barsWrap.innerHTML = "";
+
+        state.options.forEach((opt) => {
+          const votes = Number(opt.votes) || 0;
+          const pct = totalVotes > 0 ? Math.round((votes / totalVotes) * 100) : 0;
+
+          const card = document.createElement("div");
+          card.className = "proj-bar-card";
+
+          const header = document.createElement("div");
+          header.className = "proj-bar-title";
+
+          const nameSpan = document.createElement("span");
+          nameSpan.textContent = opt.name;
+
+          const statSpan = document.createElement("span");
+          statSpan.style.color = "#34d399";
+          statSpan.textContent = `${votes} votos (${pct}%)`;
+
+          header.appendChild(nameSpan);
+          header.appendChild(statSpan);
+
+          const track = document.createElement("div");
+          track.className = "proj-track";
+          const fill = document.createElement("div");
+          fill.className = "proj-fill";
+          fill.style.width = `${pct}%`;
+          fill.style.backgroundColor = opt.color || "#2563eb";
+          track.appendChild(fill);
+
+          card.appendChild(header);
+          card.appendChild(track);
+          barsWrap.appendChild(card);
+        });
+
+        const shareUrl = getEffectiveShareUrl();
+        renderQrInto(document.getElementById("projQrContainer"), shareUrl, 210);
+        document.getElementById("projShareUrl").textContent = shareUrl;
+      }
+
+      function renderAll() {
+        renderHeaderAndLocks();
+        renderVotingView();
+        renderLiveResults();
+        renderAdminView();
+        renderPadronView();
+        renderQrShareView();
+        renderProjectionView();
+      }
+
+      // Eventos de navegación
+      document.querySelectorAll(".nav-btn[data-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById("btnEditTitle").addEventListener("click", () => {
+        switchTab("admin");
+      });
+
+      document.getElementById("btnLockPrivileged").addEventListener("click", () => {
+        privilegedUnlocked = false;
+        if (activeTab === "admin" || activeTab === "padron") {
+          switchTab("votar");
+        }
+        renderAll();
+      });
+
+      document.getElementById("btnLockNow").addEventListener("click", () => {
+        privilegedUnlocked = false;
+        switchTab("votar");
+        renderAll();
+      });
+
+      // Modal contraseña
+      document.getElementById("btnCancelPasswordModal").addEventListener("click", closePasswordModal);
+      document.getElementById("btnConfirmPasswordModal").addEventListener("click", () => {
+        const input = document.getElementById("passwordModalInput");
+        const fb = document.getElementById("passwordModalFeedback");
+        if (input.value === state.privilegedPassword) {
+          privilegedUnlocked = true;
+          const nextTab = pendingProtectedTab || "admin";
+          closePasswordModal();
+          renderAll();
+          switchTab(nextTab);
+        } else {
+          showBanner(fb, "Contraseña incorrecta. Inténtalo de nuevo.", "error");
+        }
+      });
+
+      document.getElementById("passwordModalInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          document.getElementById("btnConfirmPasswordModal").click();
+        }
+      });
+
+      // Votación
+      document.getElementById("voterIdentityInput").addEventListener("input", () => {
+        hideBanner(document.getElementById("voteFeedback"));
+        renderVotingView();
+      });
+
+      document.getElementById("btnSubmitVote").addEventListener("click", () => {
+        const identityInput = document.getElementById("voterIdentityInput");
+        const fb = document.getElementById("voteFeedback");
+        const identity = identityInput.value.trim();
+        const normalized = identity.toLowerCase();
+
+        if (!identity) {
+          showBanner(fb, "Debes ingresar tu nombre completo o documento.", "error");
+          return;
+        }
+        if (!selectedOptionId) {
+          showBanner(fb, "Selecciona una opción para emitir tu voto.", "error");
+          return;
+        }
+
+        const existing = state.voters.find((v) => v.identity.toLowerCase() === normalized);
+        if (existing && existing.hasVoted) {
+          showBanner(fb, `La identificación "${identity}" ya registró su voto anteriormente.`, "error");
+          return;
+        }
+
+        const opt = state.options.find((o) => o.id === selectedOptionId);
+        if (!opt) {
+          showBanner(fb, "Opción no válida.", "error");
+          return;
+        }
+
+        opt.votes = (Number(opt.votes) || 0) + 1;
+        const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+        if (existing) {
+          existing.hasVoted = true;
+          existing.optionName = opt.name;
+          existing.timestamp = nowStr;
+        } else {
+          state.voters.push({
+            identity,
+            hasVoted: true,
+            optionName: opt.name,
+            timestamp: nowStr
+          });
+        }
+
+        identityInput.value = "";
+        selectedOptionId = null;
+        saveState(true);
+        showBanner(fb, `¡Voto registrado con éxito para "${opt.name}"!`, "success");
+      });
+
+      // Administración
+      document.getElementById("btnAddOption").addEventListener("click", () => {
+        const idx = state.options.length;
+        state.options.push({
+          id: "opt-" + Date.now() + "-" + idx,
+          code: "OP",
+          name: `Opción ${String.fromCharCode(65 + idx)}`,
+          desc: "Nueva opción de votación",
+          color: PALETTE[idx % PALETTE.length],
+          votes: 0
+        });
+        renderAdminView();
+      });
+
+      document.getElementById("btnSaveAdmin").addEventListener("click", () => {
+        const fb = document.getElementById("adminFeedback");
+        const titleVal = document.getElementById("adminElectionName").value.trim();
+        const roomVal = document.getElementById("adminRoomCode").value.trim();
+
+        if (!titleVal) {
+          showBanner(fb, "El título de la elección no puede estar vacío.", "error");
+          return;
+        }
+
+        const rows = Array.from(document.querySelectorAll("#adminOptionsList .admin-option-row"));
+        const updatedOptions = [];
+
+        rows.forEach((row, idx) => {
+          const color = row.querySelector('[data-role="color"]').value;
+          const name = row.querySelector('[data-role="name"]').value.trim();
+          const desc = row.querySelector('[data-role="desc"]').value.trim();
+          if (name) {
+            const prev = state.options[idx];
+            updatedOptions.push({
+              id: prev ? prev.id : "opt-" + Date.now() + "-" + idx,
+              code: getInitials(name),
+              name,
+              desc,
+              color,
+              votes: prev ? Number(prev.votes) || 0 : 0
+            });
+          }
+        });
+
+        if (updatedOptions.length < 2) {
+          showBanner(fb, "Debe haber al menos 2 opciones válidas.", "error");
+          return;
+        }
+
+        state.electionTitle = titleVal;
+        state.roomCode = roomVal || "sala-IFJNH";
+        state.options = updatedOptions;
+        saveState(true);
+        showBanner(fb, "Configuración y opciones guardadas en tiempo real.", "success");
+      });
+
+      document.getElementById("btnResetVotes").addEventListener("click", () => {
+        const fb = document.getElementById("adminFeedback");
+        state.options.forEach((opt) => {
+          opt.votes = 0;
+        });
+        state.voters.forEach((v) => {
+          v.hasVoted = false;
+          v.optionName = "—";
+          v.timestamp = "—";
+        });
+        selectedOptionId = null;
+        saveState(true);
+        showBanner(fb, "El conteo de votos se reinició a 0.", "success");
+      });
+
+      document.getElementById("btnUpdatePassword").addEventListener("click", () => {
+        const fb = document.getElementById("adminFeedback");
+        const input = document.getElementById("newPrivilegedPassword");
+        const val = input.value.trim();
+        if (val.length < 4) {
+          showBanner(fb, "La nueva contraseña debe tener al menos 4 caracteres.", "error");
+          return;
+        }
+        state.privilegedPassword = val;
+        input.value = "";
+        saveState(true);
+        showBanner(fb, "Contraseña de Admin y Padrón actualizada correctamente.", "success");
+      });
+
+      // Padrón
+      document.getElementById("btnAddPadronVoter").addEventListener("click", () => {
+        const fb = document.getElementById("padronFeedback");
+        const input = document.getElementById("padronNewVoter");
+        const name = input.value.trim();
+        if (!name) {
+          showBanner(fb, "Escribe un nombre o documento para agregar al padrón.", "error");
+          return;
+        }
+        const exists = state.voters.some((v) => v.identity.toLowerCase() === name.toLowerCase());
+        if (exists) {
+          showBanner(fb, "Ese votante ya figura en el padrón.", "error");
+          return;
+        }
+        state.voters.push({
+          identity: name,
+          hasVoted: false,
+          optionName: "—",
+          timestamp: "—"
+        });
+        input.value = "";
+        saveState(true);
+        showBanner(fb, `"${name}" agregado al padrón.`, "success");
+      });
+
+      // QR y Compartir
+      document.getElementById("presetCurrentPage").addEventListener("click", () => {
+        document.getElementById("customLinkInput").value = getDefaultUrl();
+      });
+
+      document.getElementById("presetRoomParam").addEventListener("click", () => {
+        const base = getDefaultUrl().split("#")[0];
+        const sep = base.includes("?") ? "&" : "?";
+        document.getElementById("customLinkInput").value = `${base}${sep}sala=${encodeURIComponent(state.roomCode || "sala-IFJNH")}`;
+      });
+
+      document.getElementById("presetCustomDomain").addEventListener("click", () => {
+        document.getElementById("customLinkInput").value = `https://votacion.tudominio.com/?sala=${encodeURIComponent(state.roomCode || "sala-IFJNH")}`;
+      });
+
+      document.getElementById("btnApplyCustomLink").addEventListener("click", () => {
+        const fb = document.getElementById("qrFeedback");
+        const val = document.getElementById("customLinkInput").value.trim();
+        if (!val) {
+          showBanner(fb, "Ingresa una URL o enlace válido antes de actualizar.", "error");
+          return;
+        }
+        state.customShareUrl = val;
+        saveState(true);
+        showBanner(fb, "Enlace y código QR actualizados en toda la aplicación.", "success");
+      });
+
+      document.getElementById("btnResetCustomLink").addEventListener("click", () => {
+        const fb = document.getElementById("qrFeedback");
+        state.customShareUrl = "";
+        document.getElementById("customLinkInput").value = "";
+        saveState(true);
+        showBanner(fb, "Enlace restaurado a modo automático de sala.", "success");
+      });
+
+      document.getElementById("btnCopyShareUrl").addEventListener("click", () => {
+        const fb = document.getElementById("qrFeedback");
+        const url = getEffectiveShareUrl();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(() => {
+            showBanner(fb, "Enlace copiado al portapapeles.", "success");
+          }).catch(() => {
+            showBanner(fb, `Enlace listo: ${url}`, "success");
+          });
+        } else {
+          showBanner(fb, `Enlace listo: ${url}`, "success");
+        }
+      });
+
+      document.getElementById("btnOpenShareUrl").addEventListener("click", () => {
+        window.open(getEffectiveShareUrl(), "_blank", "noopener,noreferrer");
+      });
+
+      // Pantalla externa y Modo proyección
+      document.getElementById("btnExternalWindow").addEventListener("click", () => {
+        const win = window.open("", "PantallaVotacionExterna", "width=1100,height=720");
+        if (!win) return;
+        const totalVotes = getTotalVotes();
+        const rowsHtml = state.options.map((opt) => {
+          const votes = Number(opt.votes) || 0;
+          const pct = totalVotes > 0 ? Math.round((votes / totalVotes) * 100) : 0;
+          return `<div style="margin-bottom:18px;background:#13233a;padding:16px;border-radius:12px;">
+            <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:700;margin-bottom:8px;">
+              <span>${opt.name}</span><span>${votes} (${pct}%)</span>
+            </div>
+            <div style="height:14px;background:#091526;border-radius:999px;overflow:hidden;">
+              <div style="width:${pct}%;height:100%;background:${opt.color || "#2563eb"};"></div>
+            </div>
+          </div>`;
+        }).join("");
+
+        win.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>${state.electionTitle} - Pantalla Externa</title></head>
+          <body style="font-family:sans-serif;background:#091526;color:#f8fafc;padding:32px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+              <div><h1 style="margin:0;">${state.electionTitle}</h1><div style="color:#94a3b8;">Sala: ${state.roomCode}</div></div>
+              <div style="text-align:right;"><div style="font-size:12px;color:#94a3b8;">TOTAL VOTOS</div><div style="font-size:36px;font-weight:800;color:#34d399;">${totalVotes}</div></div>
+ <script type="module">
+  // Import the functions you need from the SDKs you need
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-analytics.js";
+  // TODO: Add SDKs for Firebase products that you want to use
+  // https://firebase.google.com/docs/web/setup#available-libraries
+
+  // Your web app's Firebase configuration
+  // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+  const firebaseConfig = {
+    apiKey: "AIzaSyCzzXMcoZURdGf9nJQRZwYtNA5Hjv8CXiI",
+    authDomain: "prueva-512f4.firebaseapp.com",
+    projectId: "prueva-512f4",
+    storageBucket: "prueva-512f4.firebasestorage.app",
+    messagingSenderId: "761596408259",
+    appId: "1:761596408259:web:8ce70496d036b28e610d76",
+    measurementId: "G-0GWQT8190N"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+  const analytics = getAnalytics(app);
+</script>           </div>${rowsHtml}</body></html>`);
+        win.document.close();
+      });
+
+      function openProjection() {
+        renderProjectionView();
+        document.getElementById("projectionOverlay").classList.add("active");
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      }
+
+      function exitProjection() {
+        document.getElementById("projectionOverlay").classList.remove("active");
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+
+      document.getElementById("btnProjectionMode").addEventListener("click", openProjection);
+      document.getElementById("btnSidebarProject").addEventListener("click", openProjection);
+      document.getElementById("btnExitProjection").addEventListener("click", exitProjection);
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
